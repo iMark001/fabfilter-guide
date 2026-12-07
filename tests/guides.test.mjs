@@ -1,0 +1,143 @@
+/* Проверки данных гида: полнота инструкции, уроки, номера на скриншотах, пресеты, партии, раздел конфликтов,
+   отсутствие длинных тире и имён из отчёта исследования. Данные грузятся как в браузере: через window.FF. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WORK = path.join(ROOT, 'Рабочие материалы');
+
+function loadAll() {
+  const G = {};
+  const ctx = { window: {}, console };
+  ctx.self = ctx.window;
+  ctx.window.FF = { addGuide: (id, part) => { G[id] = Object.assign(G[id] || { id }, part); } };
+  vm.createContext(ctx);
+  const run = f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  run('data/plugins.js');
+  ctx.window.FF.addGuide = (id, part) => { G[id] = Object.assign(G[id] || { id }, part); };
+  const P = ctx.window.FF.PLUGINS;
+  for (const p of P) for (const f of p.files || []) run(`data/guides/${f}`);
+  run('data/conflicts.js');
+  return { P, G, C: ctx.window.FF.CONFLICTS };
+}
+const { P, G, C } = loadAll();
+const SHAPES = ['Bell', 'Low Shelf', 'Low Cut', 'High Shelf', 'High Cut', 'Notch', 'Band Pass', 'Tilt Shelf', 'Flat Tilt', 'All Pass'];
+const filled = s => typeof s === 'string' && s.trim().length > 0;
+
+test('у готового плагина все файлы на месте и инструкция полная', () => {
+  for (const p of P.filter(x => x.ready)) {
+    for (const f of p.files) assert.ok(fs.existsSync(path.join(ROOT, 'data/guides', f)), `${p.id}: нет файла ${f}`);
+    if (p.img) assert.ok(fs.existsSync(path.join(ROOT, p.img)), `${p.id}: нет картинки ${p.img}`);
+    const g = G[p.id];
+    for (const k of ['idea', 'flow', 'colors', 'shapes', 'groups', 'mistakes', 'lessons', 'parts', 'presets', 'ableton', 'tricks', 'pro', 'src', 'screens']) {
+      assert.ok(g[k] && (typeof g[k] === 'string' || g[k].length || Object.keys(g[k]).length), `${p.id}: нет раздела ${k}`);
+    }
+  }
+});
+
+test('каждая ручка описана: где, за что отвечает', () => {
+  for (const g of Object.values(G)) for (const gr of g.groups || []) for (const c of gr.items) {
+    assert.ok(filled(c.n) && filled(c.does), `${g.id}/${gr.t}: ручка без названия или описания`);
+  }
+});
+
+test('каждый урок: цель и шаги «действие + что увидишь или услышишь»', () => {
+  for (const g of Object.values(G)) for (const l of g.lessons || []) {
+    assert.ok(filled(l.t) && filled(l.goal), `${g.id}: урок без названия или цели`);
+    assert.ok(l.steps.length >= 3, `${l.t}: меньше 3 шагов`);
+    for (const s of l.steps) assert.ok(filled(s.do) && (filled(s.see) || filled(s.hear)), `${l.t}: шаг без действия или результата`);
+    for (const b of (l.eq && l.eq.bands) || []) assert.ok(SHAPES.includes(b.shape), `${l.t}: неизвестная форма ${b.shape}`);
+  }
+});
+
+test('каждый номер на скриншоте: внутри картинки, с названием и объяснением, без повторов', () => {
+  for (const g of Object.values(G)) for (const s of g.screens || []) {
+    assert.ok(fs.existsSync(path.join(ROOT, s.img)), `${s.id}: нет картинки ${s.img}`);
+    const seen = new Set();
+    for (const p of s.pins) {
+      assert.ok(p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100, `${s.id}:${p.n} вне картинки`);
+      assert.ok(filled(p.t) && filled(p.d), `${s.id}:${p.n} без текста`);
+      assert.ok(!seen.has(p.n), `${s.id}: номер ${p.n} повторяется`);
+      seen.add(p.n);
+    }
+    assert.deepEqual([...seen], Array.from({ length: s.pins.length }, (_, i) => i + 1), `${s.id}: номера не по порядку`);
+  }
+});
+
+test('партии: известные формы, стили из списка, у каждой полосы объяснение', () => {
+  for (const g of Object.values(G)) {
+    if (!g.parts) continue;
+    const ids = new Set(g.parts.styles.map(s => s.id));
+    for (const part of g.parts.list) {
+      assert.ok(part.bands || part.set, `${part.id}: нет ни полос, ни настроек`);
+      for (const b of part.bands || []) {
+        assert.ok(SHAPES.includes(b.shape), `${part.id}: форма ${b.shape}`);
+        assert.ok(filled(b.why), `${part.id}: полоса ${b.shape} без объяснения`);
+      }
+      for (const x of part.set || []) assert.ok(filled(x.k) && filled(x.v) && filled(x.why), `${part.id}: настройка без объяснения`);
+      for (const [sid, sv] of Object.entries(part.styles || {})) {
+        assert.ok(ids.has(sid), `${part.id}: неизвестный стиль ${sid}`);
+        assert.ok(filled(sv.t), `${part.id}/${sid}: пустой текст`);
+      }
+    }
+  }
+});
+
+test('пресеты Pro-Q 4 на сайте совпадают с файлами заводских пресетов', { skip: !fs.existsSync(path.join(WORK, 'пресеты/proq4.json')) }, () => {
+  const src = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(WORK, 'пресеты/proq4.json'), 'utf8')).map(p => [`${p.folder}/${p.name}`, p]));
+  const g = G.proq4;
+  for (const p of g.presets) {
+    const key = `${p.folder}/${p.name}`;
+    assert.ok(src[key], `нет пресета ${key}`);
+    const a = g.presetBands[key].bands, b = src[key].bands;
+    assert.equal(a.length, b.length, `${key}: число полос`);
+    a.forEach((x, i) => {
+      for (const k of ['shape', 'hz', 'gain', 'q', 'place', 'dyn']) assert.deepEqual(x[k], b[i][k], `${key} полоса ${i + 1}: ${k}`);
+    });
+  }
+});
+
+test('пресеты Pro-L 2 на сайте совпадают с файлами пресетов', { skip: !fs.existsSync(path.join(WORK, 'пресеты/prol2.json')) }, () => {
+  const src = JSON.parse(fs.readFileSync(path.join(WORK, 'пресеты/prol2.json'), 'utf8'));
+  const by = Object.fromEntries(src.map(p => [`${p.folder || 'Корень'}/${p.name}`, p]));
+  const g = G.prol2;
+  assert.equal(g.presetsCount, src.length, 'число пресетов');
+  for (const p of g.presets) {
+    const s = by[`${p.folder}/${p.name}`];
+    assert.ok(s, `нет пресета ${p.folder}/${p.name}`);
+    for (const k of Object.keys(p.set)) assert.deepEqual(p.set[k], s[k], `${p.name}: ${k}`);
+    assert.ok(filled(p.what) && filled(p.use), `${p.name}: без описания`);
+  }
+  const styles = Object.values(g.presetStyles).reduce((a, b) => a + b, 0);
+  assert.equal(styles, src.length, 'стили по пресетам');
+});
+
+test('раздел «Конфликт дорожек» полный', () => {
+  for (const k of ['tagline', 'lead', 'what', 'see', 'pairs', 'fixes', 'mistakes', 'src']) assert.ok(C[k], `нет ${k}`);
+  for (const s of C.see) assert.ok(filled(s.do) && (filled(s.see) || filled(s.hear)), 'шаг без результата');
+  for (const f of C.fixes) assert.ok(filled(f.t) && filled(f.d), 'способ без описания');
+});
+
+test('ссылки на источники ведут на https', () => {
+  const all = [...Object.values(G).flatMap(g => g.src || []), ...C.src];
+  for (const [t, u] of all) assert.ok(filled(t) && /^https:\/\//.test(u), `плохая ссылка ${t} ${u}`);
+  for (const p of P) assert.ok(/^https:\/\//.test(p.manual), `${p.id}: ссылка на мануал`);
+});
+
+test('в текстах сайта нет длинных тире', () => {
+  const files = ['index.html', 'data/plugins.js', 'data/conflicts.js', ...fs.readdirSync(path.join(ROOT, 'data/guides')).map(f => `data/guides/${f}`)];
+  for (const f of files) assert.ok(!fs.readFileSync(path.join(ROOT, f), 'utf8').includes('—'), `длинное тире в ${f}`);
+});
+
+test('на сайте нет имён из отчёта исследования', { skip: !fs.existsSync(path.join(WORK, 'исследование/имена.txt')) }, () => {
+  const names = fs.readFileSync(path.join(WORK, 'исследование/имена.txt'), 'utf8').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'));
+  const files = ['index.html', 'data/plugins.js', 'data/conflicts.js', ...fs.readdirSync(path.join(ROOT, 'data/guides')).map(f => `data/guides/${f}`)];
+  for (const f of files) {
+    const txt = fs.readFileSync(path.join(ROOT, f), 'utf8').toLowerCase();
+    for (const n of names) assert.ok(!txt.includes(n.toLowerCase()), `имя «${n}» в ${f}`);
+  }
+});

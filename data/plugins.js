@@ -1,0 +1,33 @@
+/* Плагины FabFilter, установленные у Артёма (версии из Info.plist VST3, 07.12.2026).
+   ready: инструкция готова; files: части инструкции в data/guides/ (грузятся при открытии страницы). */
+window.FF = window.FF || {};
+window.FF.PLUGINS = [
+  { id: 'proq4', name: 'FabFilter Pro-Q 4', short: 'Pro-Q 4', color: '#ffd23f', version: '4.10', ready: true, big: true,
+    type: 'Эквалайзер', tagline: 'Главный EQ: чистка, баланс, динамика, поиск конфликтов дорожек.',
+    what: 'До 24 полос, 10 форм фильтров, динамический и спектральный режим каждой полосы, список копий плагина по всем дорожкам с подсветкой конфликтов частот, подгонка под референс (EQ Match).',
+    manual: 'https://www.fabfilter.com/downloads/pdf/help/ffproq4-manual.pdf', help: 'https://www.fabfilter.com/help/pro-q',
+    img: 'img/proq4/main.jpg',
+    files: ['proq4.js', 'proq4-screens.js', 'proq4-controls.js', 'proq4-lessons.js', 'proq4-parts.js', 'proq4-presets.js'] },
+  { id: 'prol2', name: 'FabFilter Pro-L 2', short: 'Pro-L 2', color: '#ff7a3d', version: '2.24', ready: true, big: true,
+    type: 'Лимитер', tagline: 'Последний плагин на мастере: громкость без перегруза.',
+    what: 'Брикволл-лимитер с 8 стилями, True Peak, индикаторами громкости в LUFS и дисплеем, где видно, сколько и где срезано.',
+    manual: 'https://www.fabfilter.com/downloads/pdf/help/ffprol2-manual.pdf', help: 'https://www.fabfilter.com/help/pro-l',
+    img: 'img/prol2/main.jpg',
+    files: ['prol2.js', 'prol2-screens.js', 'prol2-controls.js', 'prol2-lessons.js', 'prol2-parts.js', 'prol2-presets.js'] },
+  { id: 'proq3', name: 'FabFilter Pro-Q 3', short: 'Pro-Q 3', color: '#e8c547', version: '3.27',
+    type: 'Эквалайзер (прошлая версия)', tagline: 'Чем отличается от Pro-Q 4 и когда он всё ещё нужен.',
+    what: 'Предыдущая версия Pro-Q. Стоит рядом с Pro-Q 4, нужна для старых проектов.',
+    manual: 'https://www.fabfilter.com/downloads/pdf/help/ffproq3-manual.pdf' },
+  { id: 'saturn2', name: 'FabFilter Saturn 2', short: 'Saturn 2', color: '#ff4d6d', version: '2.11',
+    type: 'Сатурация и искажение', tagline: 'Тепло, плотность и грязь по полосам.',
+    what: 'Многополосный сатуратор: до 6 полос, у каждой свой стиль искажения, плюс модуляция.',
+    manual: 'https://www.fabfilter.com/downloads/pdf/help/ffsaturn2-manual.pdf', help: 'https://www.fabfilter.com/help/saturn' },
+  { id: 'volcano3', name: 'FabFilter Volcano 3', short: 'Volcano 3', color: '#a78bfa', version: '3.07',
+    type: 'Фильтр', tagline: 'Живые фильтры с модуляцией: движение без автоматизации.',
+    what: 'Несколько фильтров с разными стилями, огибающие, LFO и сайдчейн для «дыхания» в такт.',
+    manual: 'https://www.fabfilter.com/downloads/pdf/help/ffvolcano3-manual.pdf', help: 'https://www.fabfilter.com/help/volcano' },
+  { id: 'twin3', name: 'FabFilter Twin 3', short: 'Twin 3', color: '#22d3ee', version: '3.05',
+    type: 'Синтезатор', tagline: 'Басы, лиды, пэды и плаки для электроники.',
+    what: 'Синтезатор с генераторами, фильтрами FabFilter и гибкой модуляцией перетаскиванием.',
+    manual: 'https://www.fabfilter.com/downloads/pdf/help/fftwin3-manual.pdf', help: 'https://www.fabfilter.com/help/twin' },
+];
