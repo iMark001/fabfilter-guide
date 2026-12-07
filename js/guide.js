@@ -106,10 +106,30 @@
   function satBlock(s) {
     const meta = [s.mix < 100 ? `общий Mix ${s.mix}%` : '', s.input ? `вход ${sg(s.input)} дБ` : '', s.output ? `выход ${sg(s.output)} дБ` : '',
       s.ms ? 'Mid/Side' : '', s.linear ? 'Linear Phase' : ''].filter(Boolean).join(' · ');
-    const sync = v => (v === 'Free' ? 'свободно' : v === '1' ? '1 такт' : ['8', '16'].includes(v) ? `${v} тактов` : `${v} такта`);
-    const mod = Object.entries(s.src || {}).map(([k, n]) => `${SRC_RU[k] || k} × ${n}${k === 'xlfo' && s.sync ? ` (${s.sync.map(sync).join(', ')})` : ''}`).join(', ');
-    return `${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}<ul class="ff-bands ff-satb">${s.bands.map(satBand).join('')}</ul>
-      ${s.xy.length ? `<p class="ff-stat">Слайдеры и XY: ${esc(s.xy.join(', '))}</p>` : ''}${mod ? `<p class="ff-stat">Модуляция: ${esc(mod)}</p>` : ''}`;
+    return `${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}<ul class="ff-bands ff-satb">${s.bands.map(satBand).join('')}</ul>${modLines(s)}`;
+  }
+  const syncRu = v => (v === 'Free' ? 'свободно' : v === '1' ? '1 такт' : ['8', '16'].includes(v) ? `${v} тактов` : `${v} такта`);
+  function modLines(s) {
+    const mod = Object.entries(s.src || {}).map(([k, n]) => `${SRC_RU[k] || k} × ${n}${k === 'xlfo' && s.sync ? ` (${s.sync.map(syncRu).join(', ')})` : ''}`).join(', ');
+    return `${s.xy.length ? `<p class="ff-stat">Слайдеры и XY: ${esc(s.xy.join(', '))}</p>` : ''}${mod ? `<p class="ff-stat">Модуляция: ${esc(mod)}</p>` : ''}`;
+  }
+
+  /* Volcano 3: фильтры пресета словами (данные: make_volcano3_presets.py). Level null = −∞ (фильтр открывает модуляция). */
+  const MODE_RU = { 'Per Channel': 'L/R (Per Channel)', 'Mid/Side': 'Mid/Side' };
+  function volFilter(f, i) {
+    const parts = [f.style, f.slope.replace(' dB', ' дБ/окт'), f.hz >= 20000 ? 'частота до упора вверх' : hz(f.hz)];
+    if (f.peak) parts.push(`Peak ${sg(f.peak)}`);
+    if (f.drive) parts.push(`Drive ${sg(f.drive)} дБ`);
+    if (f.level === null) parts.push('Level −∞');
+    else if (f.level) parts.push(`Level ${sg(f.level)} дБ`);
+    if (f.delay) parts.push('Delay');
+    if (f.pan) parts.push('панорама частоты');
+    return `<li><i>${i + 1}</i><div><b>${esc(f.shape)}:</b> ${esc(parts.join(', '))}</div></li>`;
+  }
+  function volBlock(s) {
+    const meta = [MODE_RU[s.mode] || '', s.mix < 100 ? `общий Mix ${s.mix}%` : '', s.input ? `вход ${sg(s.input)} дБ` : '',
+      s.output ? `выход ${sg(s.output)} дБ` : '', s.hq ? 'High Quality' : '', s.automute ? 'Auto Mute Self-Osc' : ''].filter(Boolean).join(' · ');
+    return `${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${s.filters.length ? `<ul class="ff-bands ff-satb">${s.filters.map(volFilter).join('')}</ul>` : ''}${modLines(s)}`;
   }
 
   function presets(g) {
@@ -119,7 +139,7 @@
       const eq = pb ? window.EqDraw.svg(pb.bands, { w: 360, h: 120, range: pb.range || 12, aria: p.name }) : '';
       const meta = pb ? [pb.mode, pb.character && pb.character !== 'Clean' ? `Character ${pb.character}` : '', pb.auto_gain ? 'Auto Gain' : ''].filter(Boolean).join(' · ') : '';
       return `<article class="ff-preset"><header><b>${esc(p.name)}</b><span>${esc(p.folder)}</span></header>${eq}
-        <p>${esc(p.what)}</p>${para('ff-when', 'Бери, когда:', p.use)}${para('ff-q4', 'Pro-Q 4:', p.q4)}${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${p.set ? setLine(p.set) : ''}${p.sat ? satBlock(p.sat) : ''}
+        <p>${esc(p.what)}</p>${para('ff-when', 'Бери, когда:', p.use)}${para('ff-q4', 'Pro-Q 4:', p.q4)}${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${p.set ? setLine(p.set) : ''}${p.sat ? satBlock(p.sat) : ''}${p.vol ? volBlock(p.vol) : ''}
         ${pb ? `<details class="ff-pb"><summary>Полосы пресета (${pb.bands.length})</summary><ul>${pb.bands.map(window.FFParts.bandLine).join('')}</ul></details>` : ''}</article>`;
     })}</div>${g.presetsNote ? `<p class="mg-note">${esc(g.presetsNote)}</p>` : ''}`;
   }

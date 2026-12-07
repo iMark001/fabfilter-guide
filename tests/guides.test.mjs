@@ -174,6 +174,43 @@ test('Saturn 2: числа у стилей искажения совпадают
   for (const b of bands) assert.ok(fams.includes(b.style), `стиль ${b.style} не описан`);
 });
 
+const VOL = path.join(WORK, 'пресеты/volcano3.json');
+test('пресеты Volcano 3 на сайте совпадают с файлами пресетов', { skip: !fs.existsSync(VOL) }, () => {
+  const src = JSON.parse(fs.readFileSync(VOL, 'utf8'));
+  const by = Object.fromEntries(src.map(p => [`${p.folder || 'Корень'}/${p.name}`, p]));
+  const g = G.volcano3;
+  assert.equal(g.presetsRead, src.length, 'прочитано пресетов');
+  assert.equal(g.presetsWithXY, src.filter(p => p.sources.xy).length, 'пресетов со слайдерами или XY');
+  for (const p of g.presets) {
+    const s = by[`${p.folder}/${p.name}`];
+    assert.ok(s, `нет пресета ${p.folder}/${p.name}`);
+    for (const k of ['input', 'output', 'mix', 'mode', 'hq', 'automute']) assert.equal(p.vol[k], s[k], `${p.name}: ${k}`);
+    assert.equal(p.vol.filters.length, s.filters.length, `${p.name}: число фильтров`);
+    p.vol.filters.forEach((f, i) => {
+      const t = s.filters[i];
+      const k = ['shape', 'style', 'slope', 'hz', 'peak', 'drive', 'level'];
+      assert.deepEqual(k.map(x => f[x]), k.map(x => t[x]), `${p.name}: фильтр ${i + 1}`);
+    });
+    assert.ok(filled(p.what) && filled(p.use), `${p.name}: без описания`);
+  }
+});
+
+test('Volcano 3: числа у стилей и форм совпадают с заводскими пресетами', { skip: !fs.existsSync(VOL) }, () => {
+  const filters = JSON.parse(fs.readFileSync(VOL, 'utf8')).flatMap(p => p.filters);
+  const styles = G.volcano3.shapes.map(s => s.n);
+  assert.equal(new Set(styles).size, 11, 'все 11 стилей ровно по разу');
+  for (const sh of G.volcano3.shapes) {
+    const n = filters.filter(f => f.style === sh.n).length;
+    assert.match(sh.stat, new RegExp(`(^|\\D)${n} фильтр(а|ов)? из ${filters.length}(\\D|$)`), `${sh.n}: ждали ${n} из ${filters.length}`);
+  }
+  for (const f of filters) assert.ok(styles.includes(f.style), `стиль ${f.style} не описан`);
+  const shape = G.volcano3.groups.flatMap(g => g.items).find(c => c.n.startsWith('Shape'));
+  for (const s of new Set(filters.map(f => f.shape))) {
+    const n = filters.filter(f => f.shape === s).length;
+    assert.match(shape.preset, new RegExp(`${s} ${n}(\\D|$)`), `форма ${s}: ждали ${n}`);
+  }
+});
+
 test('раздел «Конфликт дорожек» полный', () => {
   for (const k of ['tagline', 'lead', 'what', 'see', 'pairs', 'fixes', 'mistakes', 'src']) assert.ok(C[k], `нет ${k}`);
   for (const s of C.see) assert.ok(filled(s.do) && (filled(s.see) || filled(s.hear)), 'шаг без результата');
