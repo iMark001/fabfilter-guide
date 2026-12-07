@@ -22,9 +22,10 @@ function loadAll() {
   const P = ctx.window.FF.PLUGINS;
   for (const p of P) for (const f of p.files || []) run(`data/guides/${f}`);
   run('data/conflicts.js');
-  return { P, G, C: ctx.window.FF.CONFLICTS };
+  run('data/chains.js');
+  return { P, G, C: ctx.window.FF.CONFLICTS, CH: ctx.window.FF.CHAINS, MA: ctx.window.FF.MASTER };
 }
-const { P, G, C } = loadAll();
+const { P, G, C, CH, MA } = loadAll();
 const SHAPES = ['Bell', 'Low Shelf', 'Low Cut', 'High Shelf', 'High Cut', 'Notch', 'Band Pass', 'Tilt Shelf', 'Flat Tilt', 'All Pass'];
 const filled = s => typeof s === 'string' && s.trim().length > 0;
 
@@ -218,19 +219,19 @@ test('раздел «Конфликт дорожек» полный', () => {
 });
 
 test('ссылки на источники ведут на https', () => {
-  const all = [...Object.values(G).flatMap(g => g.src || []), ...C.src];
+  const all = [...Object.values(G).flatMap(g => g.src || []), ...C.src, ...CH.src, ...MA.src];
   for (const [t, u] of all) assert.ok(filled(t) && /^https:\/\//.test(u), `плохая ссылка ${t} ${u}`);
   for (const p of P) assert.ok(/^https:\/\//.test(p.manual), `${p.id}: ссылка на мануал`);
 });
 
 test('в текстах сайта нет длинных тире', () => {
-  const files = ['index.html', 'data/plugins.js', 'data/conflicts.js', ...fs.readdirSync(path.join(ROOT, 'data/guides')).map(f => `data/guides/${f}`)];
+  const files = ['index.html', 'data/plugins.js', 'data/conflicts.js', 'data/chains.js', ...fs.readdirSync(path.join(ROOT, 'data/guides')).map(f => `data/guides/${f}`)];
   for (const f of files) assert.ok(!fs.readFileSync(path.join(ROOT, f), 'utf8').includes('—'), `длинное тире в ${f}`);
 });
 
 test('на сайте нет имён из отчёта исследования', { skip: !fs.existsSync(path.join(WORK, 'исследование/имена.txt')) }, () => {
   const names = fs.readFileSync(path.join(WORK, 'исследование/имена.txt'), 'utf8').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'));
-  const files = ['index.html', 'data/plugins.js', 'data/conflicts.js', ...fs.readdirSync(path.join(ROOT, 'data/guides')).map(f => `data/guides/${f}`)];
+  const files = ['index.html', 'data/plugins.js', 'data/conflicts.js', 'data/chains.js', ...fs.readdirSync(path.join(ROOT, 'data/guides')).map(f => `data/guides/${f}`)];
   for (const f of files) {
     const txt = fs.readFileSync(path.join(ROOT, f), 'utf8').toLowerCase();
     for (const n of names) assert.ok(!txt.includes(n.toLowerCase()), `имя «${n}» в ${f}`);
@@ -266,4 +267,60 @@ test('Twin 3: числа у стилей фильтра совпадают с з
     assert.match(sh.stat, new RegExp(`(^|\\D)${n} фильтр(а|ов)? из ${filters.length}(\\D|$)`), `${sh.n}: ждали ${n} из ${filters.length}`);
   }
   for (const f of filters) assert.ok(styles.includes(f.style), `стиль ${f.style} не описан`);
+});
+
+test('цепочки и мастеринг заполнены полностью', () => {
+  const ids = new Set(P.filter(p => p.ready).map(p => p.id));
+  const step = (s, where) => {
+    assert.ok(filled(s.dev) && filled(s.set) && filled(s.why), `${where}: устройство, настройка и зачем`);
+    assert.ok(s.plug === null || ids.has(s.plug), `${where}: ссылка на плагин ${s.plug}`);
+  };
+  for (const r of [...CH.rules, ...CH.ableton]) assert.ok(filled(r.t) && filled(r.d), `правило ${r.t}`);
+  assert.equal(CH.chains.length, 9);
+  assert.equal(new Set(CH.chains.map(c => c.id)).size, CH.chains.length, 'id цепочек не повторяются');
+  for (const c of CH.chains) {
+    assert.ok(filled(c.name) && filled(c.icon) && filled(c.dont) && c.steps.length >= 3, `цепочка ${c.id}`);
+    c.steps.forEach((s, i) => step(s, `${c.id} шаг ${i + 1}`));
+  }
+  MA.chain.forEach((s, i) => step(s, `мастер шаг ${i + 1}`));
+  assert.equal(MA.chain.at(-1).plug, 'prol2', 'на мастере Pro-L 2 последним');
+  assert.equal(CH.chains.find(c => c.id === 'master').steps.at(-1).plug, 'prol2', 'в цепочке «Мастер» Pro-L 2 последним');
+  for (const t of MA.targets) assert.ok(['where', 'lufs', 'tp', 'note'].every(k => filled(t[k])), `цель ${t.where}`);
+  for (const s of [...MA.steps, ...MA.export]) assert.ok(filled(s.do) && (filled(s.see) || filled(s.hear)), `шаг ${s.do}`);
+  for (const m of [...CH.mistakes, ...MA.mistakes]) assert.ok(filled(m.dont) && filled(m.then) && filled(m.fix), `ошибка ${m.dont}`);
+});
+
+test('пресеты из цепочек есть в заводских', { skip: !fs.existsSync(path.join(WORK, 'пресеты/proq4.json')) }, () => {
+  const USED = {
+    proq4: ['EDM Kick 1 - Punch', 'Push Pad into Background', 'Bright Vocals with De-Ess', 'Drumbus Punch', 'Send FX Cleanup', 'Notches for Delay Send', 'Mix Mud Removal 130Hz', 'Mix Deharsh 4kHz', 'Cut Low Side'],
+    prol2: ['Kick It SM', 'Bass - Limiter 1', 'Vocals - Natural Limiting', 'Percussion - Transient Choke', 'Drum Bus - Punchimus Maximus', 'Default Setting'],
+    saturn2: ['Saturate and Color O', 'Warm Tube Base - 4 Bands SM', 'Phat Tape and Comp bM', 'Dynamic Warm Transformer bM', 'Faster Master O'],
+    volcano3: ['LFO Wah Wah bM', 'Arpeggio 1 bM', 'MS Trance Gate 1 bM', 'Running Man bM', 'Beat Filter 1 bM'],
+  };
+  const txt = fs.readFileSync(path.join(ROOT, 'data/chains.js'), 'utf8');
+  for (const [plug, names] of Object.entries(USED)) {
+    const have = new Set(JSON.parse(fs.readFileSync(path.join(WORK, `пресеты/${plug}.json`), 'utf8')).map(p => p.name));
+    for (const n of names) {
+      assert.ok(have.has(n), `${plug}: нет заводского пресета ${n}`);
+      const short = n.replace(/ - Punch$| 130Hz$| 4kHz$/, '');
+      assert.ok(txt.includes(short), `${plug}: пресет ${short} не упомянут в цепочках`);
+    }
+  }
+});
+
+test('страницы цепочек и мастеринга собираются без пустых мест', () => {
+  const ctx = { window: {}, console };
+  ctx.self = ctx.window;
+  vm.createContext(ctx);
+  for (const f of ['js/util.js', 'data/chains.js', 'js/chains.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  const { chainsMarkup, masterMarkup } = ctx.window.FFChains;
+  const ch = chainsMarkup(ctx.window.FF.CHAINS), ma = masterMarkup(ctx.window.FF.MASTER);
+  for (const [name, html] of [['цепочки', ch], ['мастеринг', ma]]) {
+    assert.ok(!/undefined|NaN|\[object/.test(html), `${name}: пустые места`);
+    assert.ok(!html.includes('—'), `${name}: длинное тире`);
+  }
+  assert.equal((ch.match(/class="ff-fixc" id="s-c-/g) || []).length, 9, 'девять карточек цепочек');
+  assert.equal((ch.match(/data-go="c-/g) || []).length, 9, 'девять кнопок партий');
+  assert.ok(ch.includes('href="#p-proq4"') && ma.includes('href="#p-prol2"'), 'устройства ведут на страницы плагинов');
+  assert.equal((ma.match(/<tr><td/g) || []).length, ctx.window.FF.MASTER.targets.length, 'строки таблицы целей');
 });

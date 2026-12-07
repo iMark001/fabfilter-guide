@@ -1,4 +1,4 @@
-/* Главная и переходы: #p-<id> страница плагина, #conflicts конфликты дорожек, пусто: главная. */
+/* Главная и переходы: #p-<id> страница плагина, #conflicts конфликты дорожек, #chains цепочки, #master мастеринг, пусто: главная. */
 (function () {
   'use strict';
   const { esc, PLUGINS } = window.FF;
@@ -6,8 +6,8 @@
 
   const QUICK = [
     { href: '#conflicts', t: 'Конфликт дорожек', d: 'Как в Pro-Q 4 увидеть, что кик спорит с басом, а пэд с вокалом, и кто кому уступает.', ready: true },
-    { href: '#p-prol2', t: 'Мастер на клубную громкость', d: 'Pro-L 2 на мастере: громкость в LUFS, True Peak, стиль под жанр.' },
-    { href: '#chains', t: 'Цепочки в Ableton', d: 'Порядок плагинов на кике, басе, группах и мастере.' },
+    { href: '#master', t: 'Мастер на клубную громкость', d: 'Pro-L 2 на мастере: громкость в LUFS, True Peak, экспорт из Live.', ready: true },
+    { href: '#chains', t: 'Цепочки в Ableton', d: 'Порядок плагинов на кике, басе, группах и мастере.', ready: true },
     { href: '#p-proq3', t: 'Pro-Q 3 или Pro-Q 4', d: 'Чем отличаются и когда нужен старый.' },
   ];
 
@@ -35,7 +35,7 @@
   }
 
   function notReady(p) {
-    app.innerHTML = `<div class="view"><a class="back" href="#">← Все плагины</a><div class="empty"><span class="big">🛠️</span>Инструкция по ${esc(p.short)} в работе. Сначала образец Pro-Q 4.</div></div>`;
+    app.innerHTML = `<div class="view"><a class="back" href="#">← Все плагины</a><div class="empty"><span class="big">🛠️</span>Инструкция по ${esc(p.short)} в работе.</div></div>`;
   }
 
   function route() {
@@ -48,7 +48,8 @@
       if (p) return notReady(p);
     }
     if (h === 'conflicts') return window.FFConflicts.mount(app);
-    if (h === 'chains') return notReady({ short: 'цепочкам' });
+    if (h === 'chains') return window.FFChains.mountChains(app);
+    if (h === 'master') return window.FFChains.mountMaster(app);
     home();
   }
 
