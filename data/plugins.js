@@ -32,8 +32,10 @@ window.FF.PLUGINS = [
     manual: 'https://www.fabfilter.com/downloads/pdf/help/ffvolcano3-manual.pdf', help: 'https://www.fabfilter.com/help/volcano',
     img: 'img/volcano3/main.jpg',
     files: ['volcano3.js', 'volcano3-screens.js', 'volcano3-controls.js', 'volcano3-lessons.js', 'volcano3-parts.js', 'volcano3-presets.js'] },
-  { id: 'twin3', name: 'FabFilter Twin 3', short: 'Twin 3', color: '#22d3ee', version: '3.05',
+  { id: 'twin3', name: 'FabFilter Twin 3', short: 'Twin 3', color: '#22d3ee', version: '3.05', ready: true,
     type: 'Синтезатор', tagline: 'Басы, лиды, пэды и плаки для электроники.',
-    what: 'Синтезатор с генераторами, фильтрами FabFilter и гибкой модуляцией перетаскиванием.',
-    manual: 'https://www.fabfilter.com/downloads/pdf/help/fftwin3-manual.pdf', help: 'https://www.fabfilter.com/help/twin' },
+    what: 'До четырёх генераторов, фильтры со стилями FabFilter, эффекты, арпеджиатор и модуляция перетаскиванием.',
+    manual: 'https://www.fabfilter.com/downloads/pdf/help/fftwin3-manual.pdf', help: 'https://www.fabfilter.com/help/twin',
+    img: 'img/twin3/main.jpg',
+    files: ['twin3.js', 'twin3-screens.js', 'twin3-controls.js', 'twin3-lessons.js', 'twin3-parts.js', 'twin3-presets.js'] },
 ];

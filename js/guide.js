@@ -132,6 +132,13 @@
     return `${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${s.filters.length ? `<ul class="ff-bands ff-satb">${s.filters.map(volFilter).join('')}</ul>` : ''}${modLines(s)}`;
   }
 
+  /* Twin 3: генераторы, фильтры и строки готовым текстом (данные: make_twin3_presets.py). */
+  const numList = (arr, head) => (arr.length ? `<p class="ff-stat"><b>${esc(head)}</b></p><ul class="ff-bands ff-satb">${arr.map((t, i) => `<li><i>${i + 1}</i><div>${esc(t)}</div></li>`).join('')}</ul>` : '');
+  function twinBlock(t) {
+    return `${t.meta ? `<p class="ff-stat">${esc(t.meta)}</p>` : ''}${numList(t.osc, 'Генераторы')}${numList(t.flt, 'Фильтры')}
+      ${t.lines.map(l => `<p class="ff-stat">${esc(l)}</p>`).join('')}${modLines(t)}${t.slots ? `<p class="ff-stat">Слотов модуляции: ${esc(t.slots)}</p>` : ''}`;
+  }
+
   function presets(g) {
     const bands = g.presetBands || {};
     return `<div class="ff-presets">${list(g.presets, p => {
@@ -139,7 +146,7 @@
       const eq = pb ? window.EqDraw.svg(pb.bands, { w: 360, h: 120, range: pb.range || 12, aria: p.name }) : '';
       const meta = pb ? [pb.mode, pb.character && pb.character !== 'Clean' ? `Character ${pb.character}` : '', pb.auto_gain ? 'Auto Gain' : ''].filter(Boolean).join(' · ') : '';
       return `<article class="ff-preset"><header><b>${esc(p.name)}</b><span>${esc(p.folder)}</span></header>${eq}
-        <p>${esc(p.what)}</p>${para('ff-when', 'Бери, когда:', p.use)}${para('ff-q4', 'Pro-Q 4:', p.q4)}${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${p.set ? setLine(p.set) : ''}${p.sat ? satBlock(p.sat) : ''}${p.vol ? volBlock(p.vol) : ''}
+        <p>${esc(p.what)}</p>${para('ff-when', 'Бери, когда:', p.use)}${para('ff-q4', 'Pro-Q 4:', p.q4)}${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${p.set ? setLine(p.set) : ''}${p.sat ? satBlock(p.sat) : ''}${p.vol ? volBlock(p.vol) : ''}${p.twin ? twinBlock(p.twin) : ''}
         ${pb ? `<details class="ff-pb"><summary>Полосы пресета (${pb.bands.length})</summary><ul>${pb.bands.map(window.FFParts.bandLine).join('')}</ul></details>` : ''}</article>`;
     })}</div>${g.presetsNote ? `<p class="mg-note">${esc(g.presetsNote)}</p>` : ''}`;
   }

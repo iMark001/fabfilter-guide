@@ -236,3 +236,34 @@ test('на сайте нет имён из отчёта исследования
     for (const n of names) assert.ok(!txt.includes(n.toLowerCase()), `имя «${n}» в ${f}`);
   }
 });
+
+const TWIN = path.join(WORK, 'пресеты/twin3.json');
+test('пресеты Twin 3 на сайте совпадают с файлами пресетов', { skip: !fs.existsSync(TWIN) }, () => {
+  const src = JSON.parse(fs.readFileSync(TWIN, 'utf8'));
+  const by = Object.fromEntries(src.map(p => [`${p.folder || 'Корень'}/${p.name}`, p]));
+  const g = G.twin3;
+  assert.equal(g.presetsRead, src.length, 'прочитано пресетов');
+  assert.equal(g.presetsWithXY, src.filter(p => p.sources.xy).length, 'пресетов со слайдерами или XY');
+  for (const p of g.presets) {
+    const s = by[`${p.folder}/${p.name}`];
+    assert.ok(s, `нет пресета ${p.folder}/${p.name}`);
+    assert.equal(p.twin.osc.length, s.osc.filter(o => o.on).length, `${p.name}: число генераторов`);
+    assert.equal(p.twin.flt.length, s.filters.filter(f => f.on).length, `${p.name}: число фильтров`);
+    p.twin.osc.forEach((o, i) => assert.ok(o.startsWith(s.osc.filter(x => x.on)[i].wave), `${p.name}: генератор ${i + 1}`));
+    p.twin.flt.forEach((f, i) => assert.ok(f.startsWith(`${s.filters.filter(x => x.on)[i].shape}: ${s.filters.filter(x => x.on)[i].style}`), `${p.name}: фильтр ${i + 1}`));
+    assert.equal(p.twin.slots, s.slots.length, `${p.name}: слоты`);
+    assert.equal(!!p.twin.lines.find(l => l.startsWith('Арпеджиатор')), !!s.arp, `${p.name}: арпеджиатор`);
+    assert.ok(filled(p.what) && filled(p.use), `${p.name}: без описания`);
+  }
+});
+
+test('Twin 3: числа у стилей фильтра совпадают с заводскими пресетами', { skip: !fs.existsSync(TWIN) }, () => {
+  const filters = JSON.parse(fs.readFileSync(TWIN, 'utf8')).flatMap(p => p.filters);
+  const styles = G.twin3.shapes.map(s => s.n);
+  assert.equal(new Set(styles).size, 11, 'все 11 стилей ровно по разу');
+  for (const sh of G.twin3.shapes) {
+    const n = filters.filter(f => f.style === sh.n).length;
+    assert.match(sh.stat, new RegExp(`(^|\\D)${n} фильтр(а|ов)? из ${filters.length}(\\D|$)`), `${sh.n}: ждали ${n} из ${filters.length}`);
+  }
+  for (const f of filters) assert.ok(styles.includes(f.style), `стиль ${f.style} не описан`);
+});
