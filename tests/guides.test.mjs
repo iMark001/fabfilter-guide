@@ -324,3 +324,21 @@ test('страницы цепочек и мастеринга собираютс
   assert.ok(ch.includes('href="#p-proq4"') && ma.includes('href="#p-prol2"'), 'устройства ведут на страницы плагинов');
   assert.equal((ma.match(/<tr><td/g) || []).length, ctx.window.FF.MASTER.targets.length, 'строки таблицы целей');
 });
+
+const SORT = path.join(WORK, 'исследование/FabFilter в проектах SORT (07.12.2026).md');
+test('цифры по разобранным проектам совпадают с отчётом', { skip: !fs.existsSync(SORT) }, () => {
+  const r = fs.readFileSync(SORT, 'utf8');
+  const sec = name => r.split('\n## ').find(s => s.startsWith(name)) || '';
+  const num = (txt, re) => { const m = txt.match(re); assert.ok(m, `в отчёте нет ${re}`); return m.slice(1).map(Number); };
+  const total = num(r, /разбор (\d+) проектов-треков/)[0];
+  const L = sec('FabFilter Pro-L 2'), S = sec('FabFilter Saturn\n'), M = sec('Мастер-канал');
+  const [lp] = num(L, /Проектов: (\d+) из/), [last] = num(L, /последним (\d+)/);
+  const [u, e, g] = [num(L, /Перед ним стоит: Utility (\d+)/)[0], num(L, /EQ Eight (\d+)/)[0], num(L, /Glue (\d+)/)[0]];
+  const [lim] = num(M, /Limiter (\d+)/), [lastL2] = num(M, /FabFilter Pro-L 2 (\d+)/);
+  const prol2 = G.prol2.pro[0].d, sat = G.saturn2.pro[0].d, rule = CH.rules.find(x => x.t === 'Лимитер последним').d;
+  assert.ok(prol2.includes(`В ${total} разобранных`) && prol2.includes(`минимум в ${lp}`) && prol2.includes(`В ${last} из ${lp}`), 'Pro-L 2: проекты и место');
+  assert.ok(prol2.includes(`Utility (${u}), EQ Eight (${e}), Glue (${g})`) && prol2.includes(`Limiter (${lim} из ${total})`), 'Pro-L 2: соседи и мастер');
+  assert.ok(rule.includes(`лимитер в ${lim + lastL2}: стоковый Limiter в ${lim}, Pro-L 2 в ${lastL2}`), 'правило цепочек');
+  const [sp, st] = num(S, /Проектов: (\d+) из \d+, дорожек: (\d+)/), [sg] = num(S, /Glue (\d+)/), [sd] = num(S, /drums-group (\d+)/);
+  assert.ok(sat.includes(`в ${sp} проектах на ${st} дорожках: ${sd} раза на барабанной группе, и ${sg} раз из ${st} сразу после Glue`), 'Saturn');
+});
