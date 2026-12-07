@@ -142,6 +142,38 @@ test('пресеты Pro-L 2 на сайте совпадают с файлам�
   assert.equal(styles, src.length, 'стили по пресетам');
 });
 
+const SAT = path.join(WORK, 'пресеты/saturn2.json');
+test('пресеты Saturn 2 на сайте совпадают с файлами пресетов', { skip: !fs.existsSync(SAT) }, () => {
+  const src = JSON.parse(fs.readFileSync(SAT, 'utf8'));
+  const by = Object.fromEntries(src.map(p => [`${p.folder || 'Корень'}/${p.name}`, p]));
+  const g = G.saturn2;
+  assert.equal(g.presetsRead, src.length, 'прочитано пресетов');
+  assert.equal(g.presetsWithXY, src.filter(p => p.sources.xy).length, 'пресетов со слайдерами или XY');
+  for (const p of g.presets) {
+    const s = by[`${p.folder}/${p.name}`];
+    assert.ok(s, `нет пресета ${p.folder}/${p.name}`);
+    for (const k of ['input', 'output', 'mix', 'ms', 'linear']) assert.equal(p.sat[k], s[k], `${p.name}: ${k}`);
+    assert.equal(p.sat.bands.length, s.bands.length, `${p.name}: число полос`);
+    p.sat.bands.forEach((b, i) => {
+      const t = s.bands[i];
+      assert.deepEqual([b.style, b.drive, b.dyn, b.mix, b.level], [t.style, t.drive, t.dynamics, t.mix, t.level], `${p.name}: полоса ${i + 1}`);
+      if ('to' in b) assert.equal(b.to, t.xover_hz, `${p.name}: раздел полосы ${i + 1}`);
+    });
+    assert.ok(filled(p.what) && filled(p.use), `${p.name}: без описания`);
+  }
+});
+
+test('Saturn 2: числа у стилей искажения совпадают с заводскими пресетами', { skip: !fs.existsSync(SAT) }, () => {
+  const bands = JSON.parse(fs.readFileSync(SAT, 'utf8')).flatMap(p => p.bands);
+  const fams = G.saturn2.shapes.flatMap(s => s.fam);
+  assert.equal(new Set(fams).size, 28, 'все 28 стилей ровно по разу');
+  for (const sh of G.saturn2.shapes) {
+    const n = bands.filter(b => sh.fam.includes(b.style)).length;
+    assert.match(sh.stat, new RegExp(`(^|\\D)${n} полос[аы]? из ${bands.length}(\\D|$)`), `${sh.n}: ждали ${n} из ${bands.length}`);
+  }
+  for (const b of bands) assert.ok(fams.includes(b.style), `стиль ${b.style} не описан`);
+});
+
 test('раздел «Конфликт дорожек» полный', () => {
   for (const k of ['tagline', 'lead', 'what', 'see', 'pairs', 'fixes', 'mistakes', 'src']) assert.ok(C[k], `нет ${k}`);
   for (const s of C.see) assert.ok(filled(s.do) && (filled(s.see) || filled(s.hear)), 'шаг без результата');

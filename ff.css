@@ -124,6 +124,7 @@
 .ff-bands{list-style:none;display:grid;gap:8px;margin:6px 0 12px;max-width:960px}
 .ff-bands li{display:grid;grid-template-columns:24px 1fr;column-gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);font-size:14px;font-weight:600}
 .ff-bands li span{grid-column:2;font-weight:400;font-size:13px;color:var(--mut)}
+.ff-satb li>div>span{display:block}
 .ff-style{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);font-size:14px;max-width:960px}
 .ff-pres .result{margin-top:14px}
 

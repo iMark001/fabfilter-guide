@@ -89,6 +89,29 @@
     ['oversampling', 'Oversampling', v => v], ['tp', 'True Peak', v => (v ? 'вкл' : 'выкл')]];
   const setLine = st => `<ul class="ff-set">${SET.filter(([k]) => k in st).map(([k, t, f]) => `<li>${esc(t)}: <b>${esc(f(st[k]))}</b></li>`).join('')}</ul>`;
 
+  /* Saturn 2: полосы пресета словами (данные: make_saturn2_presets.py) */
+  const sg = v => (v > 0 ? `+${v}` : `${v}`.replace('-', '−'));
+  const hz = f => (f >= 1000 ? `${+(f / 1000).toFixed(f % 1000 ? 1 : 0)} кГц` : `${Math.round(f)} Гц`);
+  function satBand(b, i, all) {
+    const prev = i ? all[i - 1].to : null;
+    const range = all.length < 2 ? '' : !i ? `до ${hz(b.to)}` : b.to ? `${hz(prev)}…${hz(b.to)}` : `от ${hz(prev)}`;
+    const parts = [b.style, `Drive ${b.drive}%`];
+    if (Math.abs(b.dyn) >= 0.05) parts.push(`Dynamics ${sg(b.dyn)}`);
+    if (b.mix < 100) parts.push(`Mix ${b.mix}%`);
+    if (b.level === null) parts.push('заглушена');
+    else if (b.level) parts.push(`Level ${sg(b.level)} дБ`);
+    return `<li><i>${i + 1}</i><div>${range ? `<b>${esc(range)}:</b> ` : ''}${esc(parts.join(', '))}${b.slope ? `<span>раздел ${esc(b.slope.replace(' dB/oct', ' дБ/окт'))}</span>` : ''}</div></li>`;
+  }
+  const SRC_RU = { xlfo: 'XLFO', eg: 'EG', ef: 'EF', midi: 'MIDI' };
+  function satBlock(s) {
+    const meta = [s.mix < 100 ? `общий Mix ${s.mix}%` : '', s.input ? `вход ${sg(s.input)} дБ` : '', s.output ? `выход ${sg(s.output)} дБ` : '',
+      s.ms ? 'Mid/Side' : '', s.linear ? 'Linear Phase' : ''].filter(Boolean).join(' · ');
+    const sync = v => (v === 'Free' ? 'свободно' : v === '1' ? '1 такт' : ['8', '16'].includes(v) ? `${v} тактов` : `${v} такта`);
+    const mod = Object.entries(s.src || {}).map(([k, n]) => `${SRC_RU[k] || k} × ${n}${k === 'xlfo' && s.sync ? ` (${s.sync.map(sync).join(', ')})` : ''}`).join(', ');
+    return `${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}<ul class="ff-bands ff-satb">${s.bands.map(satBand).join('')}</ul>
+      ${s.xy.length ? `<p class="ff-stat">Слайдеры и XY: ${esc(s.xy.join(', '))}</p>` : ''}${mod ? `<p class="ff-stat">Модуляция: ${esc(mod)}</p>` : ''}`;
+  }
+
   function presets(g) {
     const bands = g.presetBands || {};
     return `<div class="ff-presets">${list(g.presets, p => {
@@ -96,7 +119,7 @@
       const eq = pb ? window.EqDraw.svg(pb.bands, { w: 360, h: 120, range: pb.range || 12, aria: p.name }) : '';
       const meta = pb ? [pb.mode, pb.character && pb.character !== 'Clean' ? `Character ${pb.character}` : '', pb.auto_gain ? 'Auto Gain' : ''].filter(Boolean).join(' · ') : '';
       return `<article class="ff-preset"><header><b>${esc(p.name)}</b><span>${esc(p.folder)}</span></header>${eq}
-        <p>${esc(p.what)}</p>${para('ff-when', 'Бери, когда:', p.use)}${para('ff-q4', 'Pro-Q 4:', p.q4)}${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${p.set ? setLine(p.set) : ''}
+        <p>${esc(p.what)}</p>${para('ff-when', 'Бери, когда:', p.use)}${para('ff-q4', 'Pro-Q 4:', p.q4)}${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${p.set ? setLine(p.set) : ''}${p.sat ? satBlock(p.sat) : ''}
         ${pb ? `<details class="ff-pb"><summary>Полосы пресета (${pb.bands.length})</summary><ul>${pb.bands.map(window.FFParts.bandLine).join('')}</ul></details>` : ''}</article>`;
     })}</div>${g.presetsNote ? `<p class="mg-note">${esc(g.presetsNote)}</p>` : ''}`;
   }
