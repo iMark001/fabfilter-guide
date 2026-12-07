@@ -25,8 +25,8 @@
 
   function targets(M) {
     const head = ['Куда', 'Громкость', 'Потолок', 'Что важно'];
-    return `<div class="ff-tablewrap"><table class="ff-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
-      <tbody>${list(M.targets, t => `<tr><td data-l="${head[0]}">${esc(t.where)}</td><td data-l="${head[1]}">${esc(t.lufs)}</td><td data-l="${head[2]}">${esc(t.tp)}</td><td data-l="${head[3]}">${esc(t.note)}</td></tr>`)}</tbody></table></div>`;
+    return `<div class="ff-tablewrap"><table class="ff-table"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${list(M.targets, t => `<tr><td data-l="${esc(head[0])}">${esc(t.where)}</td><td data-l="${esc(head[1])}">${esc(t.lufs)}</td><td data-l="${esc(head[2])}">${esc(t.tp)}</td><td data-l="${esc(head[3])}">${esc(t.note)}</td></tr>`)}</tbody></table></div>`;
   }
 
   /* Общая оболочка страницы: шапка, оглавление, разделы, источники. */
