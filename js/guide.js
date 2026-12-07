@@ -94,11 +94,17 @@
     return `<div class="ff-presets">${list(g.presets, p => {
       const key = `${p.folder}/${p.name}`, pb = bands[key];
       const eq = pb ? window.EqDraw.svg(pb.bands, { w: 360, h: 120, range: pb.range || 12, aria: p.name }) : '';
-      const meta = pb ? [pb.mode, pb.character !== 'Clean' ? `Character ${pb.character}` : '', pb.auto_gain ? 'Auto Gain' : ''].filter(Boolean).join(' · ') : '';
+      const meta = pb ? [pb.mode, pb.character && pb.character !== 'Clean' ? `Character ${pb.character}` : '', pb.auto_gain ? 'Auto Gain' : ''].filter(Boolean).join(' · ') : '';
       return `<article class="ff-preset"><header><b>${esc(p.name)}</b><span>${esc(p.folder)}</span></header>${eq}
-        <p>${esc(p.what)}</p>${para('ff-when', 'Бери, когда:', p.use)}${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${p.set ? setLine(p.set) : ''}
+        <p>${esc(p.what)}</p>${para('ff-when', 'Бери, когда:', p.use)}${para('ff-q4', 'Pro-Q 4:', p.q4)}${meta ? `<p class="ff-stat">${esc(meta)}</p>` : ''}${p.set ? setLine(p.set) : ''}
         ${pb ? `<details class="ff-pb"><summary>Полосы пресета (${pb.bands.length})</summary><ul>${pb.bands.map(window.FFParts.bandLine).join('')}</ul></details>` : ''}</article>`;
     })}</div>${g.presetsNote ? `<p class="mg-note">${esc(g.presetsNote)}</p>` : ''}`;
+  }
+
+  function diff(g) {
+    return `<div class="ff-diff">${list(g.diff, d => `<article class="ff-dcard"><b>${esc(d.t)}</b>
+      <dl><dt>Pro-Q 3</dt><dd>${esc(d.q3)}</dd><dt>Pro-Q 4</dt><dd>${esc(d.q4)}</dd></dl>${para('ff-dmean', 'Что это значит:', d.mean)}</article>`)}</div>
+      ${g.diffNote ? `<p class="mg-note">${esc(g.diffNote)}</p>` : ''}`;
   }
 
   function cards(arr) {
@@ -107,6 +113,7 @@
 
   const SECTIONS = [
     ['idea', 'Как устроен', g => g.idea, idea],
+    ['diff', g => g.diffTitle || 'Чем отличается', g => g.diff, diff],
     ['screen', 'Экран: что где', g => g.screens || g.colors, screens],
     ['shapes', g => g.shapesTitle || 'Формы фильтров', g => g.shapes, shapes],
     ['ctl', 'Каждая ручка', g => g.groups, groups],

@@ -33,7 +33,9 @@ test('у готового плагина все файлы на месте и и
     for (const f of p.files) assert.ok(fs.existsSync(path.join(ROOT, 'data/guides', f)), `${p.id}: нет файла ${f}`);
     if (p.img) assert.ok(fs.existsSync(path.join(ROOT, p.img)), `${p.id}: нет картинки ${p.img}`);
     const g = G[p.id];
-    for (const k of ['idea', 'flow', 'colors', 'shapes', 'groups', 'mistakes', 'lessons', 'parts', 'presets', 'ableton', 'tricks', 'pro', 'src', 'screens']) {
+    const FULL = ['idea', 'flow', 'colors', 'shapes', 'groups', 'mistakes', 'lessons', 'parts', 'presets', 'ableton', 'tricks', 'pro', 'src', 'screens'];
+    const LITE = ['idea', 'flow', 'diff', 'colors', 'groups', 'mistakes', 'lessons', 'presets', 'ableton', 'tricks', 'src', 'screens'];
+    for (const k of p.lite ? LITE : FULL) {
       assert.ok(g[k] && (typeof g[k] === 'string' || g[k].length || Object.keys(g[k]).length), `${p.id}: нет раздела ${k}`);
     }
   }
@@ -97,6 +99,30 @@ test('пресеты Pro-Q 4 на сайте совпадают с файлам�
     assert.equal(a.length, b.length, `${key}: число полос`);
     a.forEach((x, i) => {
       for (const k of ['shape', 'hz', 'gain', 'q', 'place', 'dyn']) assert.deepEqual(x[k], b[i][k], `${key} полоса ${i + 1}: ${k}`);
+    });
+  }
+});
+
+test('страница «чем отличается»: у каждого отличия есть Pro-Q 3, Pro-Q 4 и что это значит', () => {
+  for (const p of P.filter(x => x.lite)) {
+    assert.ok(P.some(x => x.id === p.lite && x.ready), `${p.id}: нет готовой страницы ${p.lite}`);
+    for (const d of G[p.id].diff) assert.ok(filled(d.t) && filled(d.q3) && filled(d.q4) && filled(d.mean), `${p.id}: неполное отличие ${d.t}`);
+  }
+});
+
+test('пресеты Pro-Q 3 на сайте совпадают с файлами заводских пресетов', { skip: !fs.existsSync(path.join(WORK, 'пресеты/proq3.json')) }, () => {
+  const all = JSON.parse(fs.readFileSync(path.join(WORK, 'пресеты/proq3.json'), 'utf8'));
+  const src = Object.fromEntries(all.map(p => [`${p.folder}/${p.name}`, p]));
+  const g = G.proq3;
+  assert.equal(g.presetsCount, all.length, 'число пресетов');
+  for (const p of g.presets) {
+    const key = `${p.folder}/${p.name}`;
+    assert.ok(src[key], `нет пресета ${key}`);
+    assert.ok(filled(p.what) && filled(p.use) && filled(p.q4), `${key}: без описания`);
+    const a = g.presetBands[key].bands, b = src[key].bands;
+    assert.equal(a.length, b.length, `${key}: число полос`);
+    a.forEach((x, i) => {
+      for (const k of ['shape', 'hz', 'gain', 'q', 'slope', 'place', 'dyn']) assert.deepEqual(x[k], b[i][k], `${key} полоса ${i + 1}: ${k}`);
     });
   }
 });

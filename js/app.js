@@ -19,7 +19,8 @@
   }
 
   function home() {
-    const ready = q => q.ready || window.FF_SHOW_ALL;
+    const page = q => PLUGINS.find(p => `#p-${p.id}` === q.href);
+    const ready = q => q.ready || (page(q) && page(q).ready) || window.FF_SHOW_ALL;
     app.innerHTML = `<div class="view">
       <section class="hero ff-hero"><div>
         <span class="eyebrow"><i></i>FabFilter · Ableton Live 12</span>
